@@ -74,6 +74,8 @@ class CommunicationRepository:
         chat_limit: int | None = 50,
         message_limit: int | None = 500,
     ) -> list[CommunicationSample]:
+        if message_limit is not None and message_limit <= 0:
+            return []
         chats = list(
             self._iter_values(
                 "/me/chats", {"$top": 50}, limit=chat_limit, label="chats"
@@ -81,8 +83,6 @@ class CommunicationRepository:
         )
         samples: list[CommunicationSample] = []
         for chat in chats:
-            if message_limit is not None and len(samples) >= message_limit:
-                break
             chat_id = chat.get("id")
             if not chat_id:
                 continue
@@ -95,8 +95,6 @@ class CommunicationRepository:
                     label="chat messages",
                 )
                 for raw in messages:
-                    if message_limit is not None and len(samples) >= message_limit:
-                        break
                     sender = ((raw.get("from") or {}).get("user") or {}).get("id")
                     if sender != user_id:
                         continue
@@ -114,7 +112,7 @@ class CommunicationRepository:
                             )
                         )
                         if message_limit is not None and len(samples) >= message_limit:
-                            break
+                            return samples
             except Exception as exc:
                 if self.progress:
                     self.progress(f"skipped chat {chat_id}", 0, str(exc))
@@ -132,7 +130,7 @@ class CommunicationRepository:
         page = 0
         next_url: str | None = f"{self.graph_client.BASE_URL}{path}"
         request_params = params
-        while next_url:
+        while next_url and (limit is None or count < limit):
             payload = self._get_page(next_url, request_params)
             page += 1
             for row in payload.get("value", []):
