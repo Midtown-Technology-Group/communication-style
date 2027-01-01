@@ -22,8 +22,11 @@ console = Console()
 
 def build_repository() -> CommunicationRepository:
     session = GraphAuthSession(load_auth_config())
-    client = GraphClient(session)
-    return CommunicationRepository(client)
+    repo = CommunicationRepository(GraphClient(session))
+    repo.progress = lambda label, page, count: console.print(
+        f"{label}: page {page}, {count} seen"
+    )
+    return repo
 
 
 def _friendly_error(exc: Exception) -> None:
@@ -67,9 +70,6 @@ def collect(
 ) -> None:
     try:
         repo = build_repository()
-        repo.progress = lambda label, page, count: console.print(
-            f"{label}: page {page}, {count} seen"
-        )
         me = repo.current_user()
     except Exception as exc:
         _friendly_error(exc)
@@ -170,10 +170,7 @@ def focus(
 ) -> None:
     samples = read_jsonl(corpus)
     try:
-        repo = build_repository()
-        repo.progress = lambda label, page, count: console.print(
-            f"{label}: page {page}, {count} seen"
-        )
+        repo = build_repository() if refresh_mail or fetch_chat_members else None
         index_path = write_focus_outputs(
             samples,
             output_dir,

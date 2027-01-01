@@ -99,6 +99,10 @@ company ownership. Add `--fetch-chat-members` if you want to probe the Teams
 members endpoint anyway; the default avoids slow failures on historical chat
 IDs.
 
+To generate a report from the saved corpus alone, run
+`.\invoke.ps1 focus --no-refresh-mail`. Adding `--fetch-chat-members` still
+requests a Graph lookup for chats that lack participant details.
+
 Outputs:
 
 - `%USERPROFILE%\.codex\communication-style\communication-samples.jsonl`
